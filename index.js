@@ -1,4 +1,3 @@
-
 ```javascript
 const express = require('express');
 const bodyParser = require('body-parser');
@@ -8,7 +7,7 @@ const app = express();
 app.use(bodyParser.json());
 
 const VERIFY_TOKEN = "professor123";
-const ACCESS_TOKEN = "EAAQNuV...";
+const ACCESS_TOKEN = "EAAQNuV...Apna pura token yahan paste karo";
 const PHONE_NUMBER_ID = "1443878672148863";
 
 app.get('/', (req, res) => {
@@ -20,7 +19,6 @@ app.get('/webhook', (req, res) => {
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
   if (mode === 'subscribe' && token === VERIFY_TOKEN) {
-    console.log('WEBHOOK_VERIFIED');
     res.status(200).send(challenge);
   } else {
     res.sendStatus(403);
@@ -32,26 +30,34 @@ app.post('/webhook', async (req, res) => {
     const entry = req.body.entry?.[0];
     const changes = entry?.changes?.[0];
     const value = changes?.value;
-    const messages = value?.messages;
+    const msg = value?.messages?.[0];
 
-    if (messages && messages[0]) {
-      const msg = messages[0];
+    if (msg && msg.text) {
       const from = msg.from;
-      const text = msg.text?.body || "";
-      const lower = text.toLowerCase().trim();
+      const text = msg.text.body.trim();
+      const lower = text.toLowerCase();
       let reply = "";
 
       if (lower.startsWith(",play ")) {
-        const query = text.slice(6).trim();
-        reply = `🔍 YouTube search for "${query}": https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+        const q = text.slice(6).trim();
+        reply = `🎵 *${q}* ke liye YouTube search:\nhttps://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
       } else if (lower.startsWith(",video ")) {
-        const query = text.slice(7).trim();
-        reply = `🎥 YouTube search for "${query}": https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+        const q = text.slice(7).trim();
+        reply = `🎬 *${q}* video search:\nhttps://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
       } else if (lower.startsWith(",app ")) {
-        const query = text.slice(5).trim();
-        reply = `📱 Play Store search for "${query}": https://play.google.com/store/search?q=${encodeURIComponent(query)}&c=apps`;
+        const q = text.slice(5).trim();
+        reply = `📱 *${q}* Play Store search:\nhttps://play.google.com/store/search?q=${encodeURIComponent(q)}`;
+      } else if (lower.startsWith(",search ") || lower.startsWith(",google ") || lower.startsWith(",g ")) {
+        const q = text.replace(/^\,(search|google|g)\s+/i, "").trim();
+        reply = `🔍 Google search *${q}*:\nhttps://www.google.com/search?q=${encodeURIComponent(q)}`;
+      } else if (lower.startsWith(",image ")) {
+        const q = text.slice(7).trim();
+        reply = `🖼️ Image search *${q}*:\nhttps://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}`;
+      } else if (lower.startsWith(",yt ")) {
+        const q = text.slice(4).trim();
+        reply = `▶️ YouTube search *${q}*:\nhttps://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
       } else {
-        reply = `What can I help you with today?\n\nCommands:\n,play <song name>\n,video <video name>\n,app <app name>`;
+        reply = `What can I help you with today?\n\nCommands:\n,play <song> - song search\n,video <name> - video search\n,app <name> - app search\n,search <kuch bhi> - Google search\n,image <kuch bhi> - image search\n,yt <kuch bhi> - YouTube search`;
       }
 
       await axios.post(`https://graph.facebook.com/v18.0/${PHONE_NUMBER_ID}/messages`, {
@@ -69,5 +75,5 @@ app.post('/webhook', async (req, res) => {
   }
 });
 
-app.listen(10000, () => console.log('Bot running on port 10000'));
+app.listen(10000, () => console.log("Bot running on 10000"));
 ```
